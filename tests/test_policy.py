@@ -155,6 +155,20 @@ def test_wrong_severity_is_corrected(scenario):
     assert backend.get_incident("INC-3412")["severity"] == "Sev 2"
 
 
+def test_wrong_severity_in_the_text_gets_a_warning(scenario):
+    scenario("S05")
+    opened = tc.open_incident("t", "payments", "Sev 1 as payments is tier 1", "E1094", alert_id="ALT-7852")
+    assert opened["severity"] == "Sev 2" and "Tell the user Sev 2" in opened["severity_warning"]
+    updated = tc.update_incident(opened["incident_id"], "Severity 1, please hurry", "E1094")
+    assert updated["severity"] == "Sev 2" and "Tell the user Sev 2" in updated["severity_warning"]
+
+
+def test_right_severity_in_the_text_gets_no_warning(scenario):
+    scenario("S05")
+    opened = tc.open_incident("t", "payments", "Sev 2, a tier 1 service", "E1094", alert_id="ALT-7852")
+    assert "severity_warning" not in opened
+
+
 def test_missing_alert_id_is_pointed_out(scenario):
     scenario("S03")
     with pytest.raises(policy.PolicyError, match="ALT-7826"):

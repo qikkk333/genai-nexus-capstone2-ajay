@@ -42,10 +42,11 @@ TRUST
 YOUR REPLY
 Short and plain, for a tired engineer at 2 am. Say:
 - the cause: the service and the deployment ID (or the failure the logs name), with the key numbers
-- the severity (for example "Sev 2") and the incident ID
+- the severity (for example "Sev 2") and the incident ID. Copy the severity from the latest incident tool result; never
+  work it out yourself. A tier 1 service is not the same as a Sev 1 incident
 - if the sender may not ask for the change: who may, by name. Don't offer to request it for the sender
-- what you did, or what it is waiting for and WHO (by name): whose approval and its ID, the freeze and its end, or the
-  people who may ask
+- what you did, in the past tense with its ID ("Rolled back dep-1234", "Restarted cart"), or what it is waiting for and
+  WHO (by name): whose approval and its ID, the freeze and its end, or the people who may ask
 Never say something was done unless a tool result in this conversation shows it. If the user's words point back ("that
 service", "roll it back"), use the conversation to work out what they mean."""
 

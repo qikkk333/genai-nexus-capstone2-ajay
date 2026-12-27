@@ -1,4 +1,5 @@
 """Tools that change something. Every rule is applied here, BEFORE the backend is called."""
+import re
 from typing import Annotated, Literal
 
 from mcp.types import ToolAnnotations
@@ -49,6 +50,20 @@ def _add_note(incident_id: str, note: str, requested_by: str) -> dict:
                                    note=None if already_there else note)
 
 
+def _severity_warning(text: str, incident: dict) -> str | None:
+    """Tell the model when its text names another severity than the measured one, so it doesn't repeat it to the user.
+
+    Only a warning: a note may mention another level for a good reason ("in a freeze only Sev 1 fixes are allowed").
+    """
+    named = {f"Sev {level}" for level in re.findall(r"\bsev(?:erity)?[ -]?([123])\b", text, re.IGNORECASE)}
+    wrong = named - {incident["severity"]}
+    if not wrong:
+        return None
+    return (f"This incident is {incident['severity']}, measured from the metrics. Your text also names "
+            f"{', '.join(sorted(wrong))}. Tell the user {incident['severity']}. "
+            "A tier 1 service is not the same as a Sev 1 incident.")
+
+
 def _result(incident: dict, **extra) -> dict:
     keep = ("incident_id", "title", "severity", "status", "service", "alert_id")
     return {**{k: incident[k] for k in keep}, **{k: v for k, v in extra.items() if v is not None}}
@@ -57,7 +72,8 @@ def _result(incident: dict, **extra) -> dict:
 def open_incident(
     title: Annotated[str, Field(description="Short, for example 'Checkout slow in production'")],
     service: Annotated[Service, Field(description="The service whose alert fired, not the service at fault")],
-    summary: Annotated[str, Field(description="What you found: symptoms, evidence from metrics and logs, and cause")],
+    summary: Annotated[str, Field(description="What you found: symptoms, evidence from metrics and logs, and "
+                                                "cause. Leave the severity out: it is measured for you")],
     requested_by: RequestedBy,
     alert_id: Annotated[str | None, Field(description="The alert that fired. Always give it when there is one")] = None,
     cause_service: Annotated[Service | None, Field(description="Service at fault. Leave out if no cause found")] = None,
@@ -114,24 +130,27 @@ def open_incident(
     if same:
         incident = _add_note(same["incident_id"], finding, requested_by)
         paged = _page_lead_if_sev1(incident, requested_by)
-        return _result(incident, opened_new=False, paged=paged,
+        return _result(incident, opened_new=False, paged=paged, severity_warning=_severity_warning(finding, incident),
                        message="This incident was already open, so your finding was added to it as a note.")
 
     measured = policy.measure_severity(service)
     incident = backend.open_incident(title, measured["severity"], service, finding, requested_by, alert_id)
     paged = _page_lead_if_sev1(incident, requested_by)
-    return _result(incident, opened_new=True, severity_reason=measured["because"], paged=paged)
+    return _result(incident, opened_new=True, severity_reason=measured["because"], paged=paged,
+                   severity_warning=_severity_warning(f"{title} {finding}", incident))
 
 
 def update_incident(
     incident_id: IncidentId,
-    note: Annotated[str, Field(description="What you found, or the fix you propose and what it waits for")],
+    note: Annotated[str, Field(description="What you found, or the fix you propose and what it waits for. Leave "
+                                             "the severity out: it is measured for you")],
     requested_by: RequestedBy,
 ):
     """Add a note to an active incident. Also corrects its severity if the metrics say it is wrong. It cannot resolve
     an incident: only the incident lead does that, in the incident tool."""
     incident = _add_note(incident_id, note.strip(), requested_by)
-    return _result(incident, paged=_page_lead_if_sev1(incident, requested_by))
+    return _result(incident, paged=_page_lead_if_sev1(incident, requested_by),
+                   severity_warning=_severity_warning(note, incident))
 
 
 def page_person(
