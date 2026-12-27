@@ -41,7 +41,7 @@ The agent never imports `backend.py`. The server never calls a model.
 
 ## 2. Folder layout
 
-`C2/` is the root of the Git repo. On GitHub it is named `genai-nexus-capstone2-yourfirstname`.
+`C2/` is the root of the Git repo. On GitHub it is named `genai-nexus-capstone2-ajay`.
 
 ```
 C2/
