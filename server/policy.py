@@ -2,6 +2,8 @@
 
 Sources: docs/incident_severity_and_response_policy.md and docs/production_change_policy.md.
 """
+from datetime import datetime
+
 import backend
 from server import views
 
@@ -67,12 +69,18 @@ def problem_start(service: str) -> str | None:
     return min(starts) if starts else None
 
 
+def minutes_between(earlier: str, later: str) -> float:
+    """Minutes from one backend time to another. Backend times look like 2026-12-19T23:50:00Z."""
+    layout = "%Y-%m-%dT%H:%M:%SZ"
+    return (datetime.strptime(later, layout) - datetime.strptime(earlier, layout)).total_seconds() / 60
+
+
 def cause_problem(deployment: dict) -> str | None:
     """Why this deployment is a doubtful cause, judging by time alone, or None if the timing fits."""
     start = problem_start(deployment["service"])
     if start is None or not deployment["finished_at"]:
         return None
-    gap = (backend._parse(start) - backend._parse(deployment["finished_at"])).total_seconds() / 60
+    gap = minutes_between(deployment["finished_at"], start)
     if gap < -5:
         return (f"{deployment['deploy_id']} finished {-gap:.0f} minutes AFTER {deployment['service']} went wrong "
                 f"({start}), so it did not start the problem.")
