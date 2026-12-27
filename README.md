@@ -3,7 +3,7 @@
 An AI agent that helps an on-call engineer find out why production is broken and fix it, through its own MCP server,
 without making things worse. GenAI Nexus, segment 2 capstone.
 
-**Demo video:** _add your link here_
+**Demo video:** https://drive.google.com/file/d/1UB_M3Dg4Axv0IJ6lmcUk8Z1z-KwnBmZr/view?usp=sharing
 
 ## Install
 
