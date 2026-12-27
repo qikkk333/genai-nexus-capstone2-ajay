@@ -104,6 +104,9 @@ The reasons behind the design are in [ARCHITECTURE.md](ARCHITECTURE.md).
 | 10 sample tasks | 30.0 | 10.0 | 10.0 | **50.0** |
 | Our own 10 tasks | 30.0 | 10.0 | 10.0 | **50.0** |
 
+Both runs used the backup model, `gemini-3.5-flash-lite`, because the daily quota of the main one was used up. On the main
+model, `gemini-3.1-flash-lite`, our own 10 tasks scored 49.3, before the last fix (T07).
+
 One run each. Results vary a little between runs; the before-and-after results are in
 [eval/experiments.md](eval/experiments.md). Two traces, one fix and one refusal, are in `eval/sample_traces/`.
 
