@@ -46,7 +46,35 @@ uses `gemini-3.1-flash-lite`. Either way, the other one is the backup.
 ## How it works
 
 ```
-engineer -> agent (MCP client, Gemini) <-- stdio --> MCP server -> backend.py -> ops.db
+ Engineer (chat.py)          Scorer (run_tasks.py)
+          |                           |
+          +-------------+-------------+
+                        |  respond(session_id, user, message)
+                        v
+ AGENT   agent/
+   core.py         the loop: think -> call a tool -> read the result
+     |-- prompts.py    instructions + policies and runbooks read from the server
+     |-- llm.py        Gemini, with retries and a backup model  <--> Gemini API
+     |-- trace.py      every step  --> traces/<session>_<time>.jsonl
+     v
+   safety.py       GATE 1: "don't change anything yet", repeated calls, policy check
+     |                     hides requested_by from the model; code fills it in
+     v
+   mcp_client.py   starts the server and calls its tools
+                        |
+                        |  MCP over stdio
+                        v
+ SERVER  server/   (python -m server)
+   app.py          registers 18 tools, 4 resources, 1 prompt
+     |-- tools_read.py     11 read-only tools
+     |-- tools_change.py    4 record tools: open / update incident, page, request approval
+     |                      3 production tools: rollback, restart, scale
+     |-- resources.py       2 policies, 2 runbooks, the incident_summary prompt
+     v
+   policy.py       GATE 2: on-call role, approval, freeze, severity, cause
+                        |                (checked again inside every production tool)
+                        v
+ DATA    data/backend.py  -->  data/work/ops.db  +  data/work/audit.jsonl
 ```
 
 - **`agent/`** runs the loop: think, call a tool, read the result. It reads the tool list, the policies and the runbooks
