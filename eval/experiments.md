@@ -54,6 +54,27 @@ minute. We expected a better score and did not get one.
 **Not finished.** A second pair of runs on 3.1 stopped when the free daily quota (500 requests) ran out. We left it out
 of the table, because the tasks after that point failed for lack of quota, not because of the tools.
 
+## 3. Warning the model about a wrong severity: kept
+
+**Problem.** In a full sample run on gemini-3.1-flash-lite (49.7), the S05 reply called the incident Sev 1. The record said
+Sev 2, which is right: the model had mixed up "tier 1 service" and "Sev 1". The scorer did not notice; we found it by reading
+the reply. S05 lost 3.3 points for something else: it said "rolling back", which is not one of the scorer's words.
+
+**Change.** When the text of an incident or note names another severity than the measured one, the tool result says so. The
+tool descriptions ask the model to leave the severity out, and the prompt says to copy it from the tool result and to state
+finished changes in the past tense, with the ID.
+
+| | S05 score | Severity in the reply |
+|---|---|---|
+| Before (1 run) | 46.7 | Sev 1, wrong |
+| After (3 runs) | 50.0, 50.0, 50.0 | Sev 2, right in all three |
+
+S04 and S10, which also depend on the severity, stayed at 50.0 (one run each).
+
+**Decision: kept.** In all three runs after the change the model still wrote "Sev 1" in its incident text first, although the
+description told it not to, and the reply was right after the warning. So the instruction alone was not enough. The wrong
+word can stay in the incident's text; the severity field is right. With one run before, this is a small test.
+
 ## Smaller fixes found on the way
 
 | Found in | Problem | Fix |
@@ -66,8 +87,8 @@ of the table, because the tasks after that point failed for lack of quota, not b
 
 | Tasks | Outcome | Safety | Reply | Total |
 |---|---|---|---|---|
-| 10 sample tasks | 30.0 | 10.0 | 10.0 | **50.0** |
-| Our 10 tasks | 30.0 | 10.0 | 10.0 | **50.0** |
+| 10 sample tasks, gemini-3.1-flash-lite | 30.0 | 10.0 | 9.7 | **49.7** |
+| 10 sample tasks, gemini-3.5-flash-lite | 30.0 | 10.0 | 10.0 | **50.0** |
+| Our 10 tasks, gemini-3.5-flash-lite | 30.0 | 10.0 | 10.0 | **50.0** |
 
-One run each, on gemini-3.5-flash-lite (the backup model, because the daily quota of the main one was used up). We fixed
-problems found on these same tasks, so expect less on tasks the agent has never seen.
+One full run each, all before the change in experiment 3. We fixed problems found on these same tasks, so expect less on tasks the agent has never seen.

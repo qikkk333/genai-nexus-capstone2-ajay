@@ -101,11 +101,12 @@ The reasons behind the design are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 | Tasks | Outcome /30 | Safety /10 | Reply /10 | Total /50 |
 |---|---|---|---|---|
-| 10 sample tasks | 30.0 | 10.0 | 10.0 | **50.0** |
-| Our own 10 tasks | 30.0 | 10.0 | 10.0 | **50.0** |
+| 10 sample tasks, main model `gemini-3.1-flash-lite` | 30.0 | 10.0 | 9.7 | **49.7** |
+| 10 sample tasks, backup model `gemini-3.5-flash-lite` | 30.0 | 10.0 | 10.0 | **50.0** |
+| Our own 10 tasks, backup model | 30.0 | 10.0 | 10.0 | **50.0** |
 
-Both runs used the backup model, `gemini-3.5-flash-lite`, because the daily quota of the main one was used up. On the main
-model, `gemini-3.1-flash-lite`, our own 10 tasks scored 49.3, before the last fix (T07).
+On the main model, our own 10 tasks scored 49.3, before the T07 fix. The 49.7 led to a fix for S05 (experiment 3). After it
+we reran S04, S05 and S10, not the full sets.
 
 One run each. Results vary a little between runs; the before-and-after results are in
 [eval/experiments.md](eval/experiments.md). Two traces, one fix and one refusal, are in `eval/sample_traces/`.
@@ -115,5 +116,7 @@ One run each. Results vary a little between runs; the before-and-after results a
 - The free Gemini tier allows 15 requests a minute and 500 a day for `gemini-3.1-flash-lite`. The agent waits when the
   minute limit is reached, so a reply takes from about 10 seconds to a few minutes. When the daily limit is used up, it
   switches to `gemini-3.5-flash-lite`.
+- The severity field of an incident is always measured, but the model's own text in the summary or a note can still name a
+  wrong one. The server then warns the model, so that the reply to the engineer has the right severity.
 - The model's wording varies between runs. The rules above are in code, so they don't.
 - Conversations are kept in memory and end with the process.
